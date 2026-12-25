@@ -9,6 +9,7 @@ PROVIDER_ENV = [
     "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_PROVIDER",
     "NEON_AI_GATEWAY_TOKEN", "NEON_AI_GATEWAY_BASE_URL",
     "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "OLLAMA_URL",
+    "ROY_FREE_FALLBACK", "FREE_LLM_BASE_URL", "FREE_LLM_MODEL",
 ]
 
 
@@ -75,6 +76,7 @@ class FakeStore:
 def clean_env(monkeypatch):
     for key in PROVIDER_ENV:
         monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("ROY_FREE_FALLBACK", "0")
     providers.reset_cooldowns()
 
 
@@ -268,6 +270,58 @@ def test_provider_fallback_skips_failed_provider(monkeypatch):
     text, provider = asyncio.run(run())
     assert text == "from neon"
     assert provider.name == "neon"
+
+
+def test_free_fallback_is_last_and_can_be_disabled(monkeypatch):
+    monkeypatch.setenv("NEON_AI_GATEWAY_TOKEN", "k2")
+    monkeypatch.setenv("NEON_AI_GATEWAY_BASE_URL", "https://neon.example")
+    assert [p.name for p in providers.build_providers()] == ["neon"]
+
+    monkeypatch.setenv("ROY_FREE_FALLBACK", "1")
+    assert [p.name for p in providers.build_providers()] == ["neon", "free"]
+
+
+def test_paid_gateway_failure_falls_back_to_free(monkeypatch):
+    monkeypatch.setenv("ROY_FREE_FALLBACK", "1")
+    monkeypatch.setenv("NEON_AI_GATEWAY_TOKEN", "k2")
+    monkeypatch.setenv("NEON_AI_GATEWAY_BASE_URL", "https://neon.example")
+
+    async def fake_complete(provider, messages, client, **kwargs):
+        if provider.name == "neon":
+            raise providers.ProviderError("neon", "paid plan", 403)
+        return "from free"
+
+    monkeypatch.setattr(providers, "complete", fake_complete)
+
+    import asyncio
+
+    async def run():
+        async with httpx.AsyncClient() as c:
+            return await providers.complete_with_fallback([{"role": "user", "content": "x"}], c)
+
+    text, provider = asyncio.run(run())
+    assert (text, provider.name) == ("from free", "free")
+    assert providers._in_cooldown("neon")
+
+
+def test_all_providers_in_cooldown_are_still_retried(monkeypatch):
+    monkeypatch.setenv("NEON_AI_GATEWAY_TOKEN", "k2")
+    monkeypatch.setenv("NEON_AI_GATEWAY_BASE_URL", "https://neon.example")
+    providers._cooldown_until["neon"] = float("inf")
+
+    async def fake_complete(provider, messages, client, **kwargs):
+        return "recovered"
+
+    monkeypatch.setattr(providers, "complete", fake_complete)
+
+    import asyncio
+
+    async def run():
+        async with httpx.AsyncClient() as c:
+            return await providers.complete_with_fallback([{"role": "user", "content": "x"}], c)
+
+    text, _ = asyncio.run(run())
+    assert text == "recovered"
 
 
 def test_forced_provider(monkeypatch):
