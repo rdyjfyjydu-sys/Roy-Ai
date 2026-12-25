@@ -6,13 +6,17 @@ Providers are tried in order. Any OpenAI-compatible chat-completions API works.
   2. neon    - NEON_AI_GATEWAY_TOKEN + NEON_AI_GATEWAY_BASE_URL (+ NEON_AI_MODEL)
   3. vercel  - AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN (+ VERCEL_AI_MODEL)
   4. ollama  - OLLAMA_URL (+ OLLAMA_MODEL), only when explicitly set
+  5. free    - keyless public fallback (FREE_LLM_BASE_URL / FREE_LLM_MODEL). Prompts leave
+               this deployment for a third party, so set ROY_FREE_FALLBACK=0 to disable it.
 
 Set LLM_PROVIDER=<name> to force exactly one provider.
 """
 
 from __future__ import annotations
 
+import asyncio
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -23,6 +27,9 @@ from .logging_setup import get_logger
 log = get_logger("providers")
 
 COOLDOWN_SECONDS = 60
+FREE_RETRIES = 2
+FREE_RETRY_DELAY = 2.0
+FREE_MAX_WAIT = 8.0
 _cooldown_until: dict[str, float] = {}
 
 
@@ -32,6 +39,7 @@ class ProviderError(Exception):
         self.provider = provider
         self.detail = detail
         self.status = status
+        self.retry_after: float | None = None
 
 
 @dataclass(frozen=True)
@@ -88,6 +96,16 @@ def build_providers() -> list[Provider]:
             )
         )
 
+    if (env("ROY_FREE_FALLBACK") or "1").strip().lower() not in ("0", "false", "no", "off"):
+        providers.append(
+            Provider(
+                "free",
+                (env("FREE_LLM_BASE_URL") or "https://text.pollinations.ai/openai").rstrip("/"),
+                None,
+                env("FREE_LLM_MODEL") or "openai",
+            )
+        )
+
     forced = (env("LLM_PROVIDER") or "").strip().lower()
     if forced:
         providers = [p for p in providers if p.name == forced]
@@ -106,6 +124,8 @@ def _friendly_error(status: int, body: str) -> str:
     low = body.lower()
     if "paid_plan_required" in low or "paid plan" in low:
         return "الخدمة تتطلب خطة مدفوعة"
+    if "free_limit" in low or "free limit" in low:
+        return "تجاوزت المحرك المجاني المؤقت حدّه (رد واحد كل 45 ثانية)، أعد المحاولة بعد لحظات"
     if "customer_verification_required" in low or "credit card" in low:
         return "الخدمة تتطلب إضافة بطاقة دفع"
     if status in (401, 403):
@@ -140,11 +160,14 @@ async def complete(
         raise ProviderError(provider.name, f"تعذر الاتصال: {type(exc).__name__}") from exc
 
     if response.status_code >= 400:
-        raise ProviderError(
-            provider.name,
-            _friendly_error(response.status_code, response.text[:500]),
-            response.status_code,
+        body = response.text[:500]
+        error = ProviderError(
+            provider.name, _friendly_error(response.status_code, body), response.status_code
         )
+        match = re.search(r"retry after (\d+)\s*s", body, re.IGNORECASE)
+        if match:
+            error.retry_after = float(match.group(1))
+        raise error
     try:
         text = (response.json()["choices"][0]["message"].get("content") or "").strip()
     except (ValueError, KeyError, IndexError, TypeError) as exc:
@@ -161,21 +184,37 @@ async def complete_with_fallback(
     if not providers:
         raise ProviderError("none", "لم يتم ضبط أي مزود نماذج لغوية")
 
+    available = [p for p in providers if not _in_cooldown(p.name)]
+    # Never fail just because every provider is cooling down: retry them all instead.
+    candidates = available or providers
+
     errors: list[ProviderError] = []
-    for provider in providers:
-        if _in_cooldown(provider.name):
-            continue
-        try:
-            text = await complete(provider, messages, client)
-            return text, provider
-        except ProviderError as exc:
-            errors.append(exc)
-            log.warning(
-                "provider failed",
-                extra={"ctx": {"provider": exc.provider, "status": exc.status, "detail": exc.detail}},
-            )
-            if exc.status in (401, 402, 403):
-                _cooldown_until[provider.name] = time.monotonic() + COOLDOWN_SECONDS
+    for provider in candidates:
+        attempts = FREE_RETRIES + 1 if provider.name == "free" else 1
+        for attempt in range(attempts):
+            try:
+                text = await complete(provider, messages, client)
+                return text, provider
+            except ProviderError as exc:
+                log.warning(
+                    "provider failed",
+                    extra={
+                        "ctx": {
+                            "provider": exc.provider,
+                            "status": exc.status,
+                            "detail": exc.detail,
+                            "attempt": attempt + 1,
+                        }
+                    },
+                )
+                # The keyless public endpoint rate-limits bursts; wait briefly and retry.
+                if provider.name == "free" and attempt < attempts - 1:
+                    wait = exc.retry_after + 0.5 if exc.retry_after else FREE_RETRY_DELAY
+                    await asyncio.sleep(min(wait, FREE_MAX_WAIT))
+                    continue
+                errors.append(exc)
+                if provider.name != "free" and exc.status in (401, 402, 403):
+                    _cooldown_until[provider.name] = time.monotonic() + COOLDOWN_SECONDS
 
     if not errors:
         raise ProviderError("all", "كل المزودين في فترة انتظار مؤقتة بعد أخطاء سابقة")
