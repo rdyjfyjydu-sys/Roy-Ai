@@ -62,9 +62,11 @@ async def chat(req: ChatRequest):
     result = await generate_answer(req.message, context)
     return {**result, "sources": sources}
 
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+if WEB_DIR.is_dir():
+    app.mount("/web", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
+
 if __name__ == "__main__":
     import uvicorn
     from .config import HOST, PORT
     uvicorn.run("app.main:app", host=HOST, port=PORT, reload=False)
-
-app.mount("/web", StaticFiles(directory=str(Path(__file__).resolve().parent.parent / "web"), html=True), name="web")
