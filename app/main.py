@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from .research import web_search
 from .engine import generate_answer
+from fastapi.responses import RedirectResponse
 
 app = FastAPI(
     title="ROY Core API",
@@ -28,6 +29,10 @@ class ChatRequest(BaseModel):
 class SearchRequest(BaseModel):
     query: str = Field(min_length=2, max_length=500)
     max_results: int = Field(default=5, ge=1, le=10)
+
+@app.get("/", include_in_schema=False)
+async def home():
+    return RedirectResponse(url="/web/index.html")
 
 @app.get("/api/health")
 async def health():
