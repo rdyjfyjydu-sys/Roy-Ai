@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROY Core — Test Console</title><link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header><div class="logo">ROY <span>CORE</span></div><div class="status"><i></i> نواة البحث والمحادثة</div></header>
+<main>
+<section class="hero"><p class="eyebrow">ROY CORE v3</p><h1>مساعدك البحثي والتقني</h1><p>واجهة اختبار مستقلة متصلة بـ Backend API. سيتم تطويرها لاحقاً إلى موقع ROY AI الكامل.</p></section>
+<section class="panel">
+<div class="toolbar"><label class="toggle"><input id="searchMode" type="checkbox"> البحث في الويب قبل الإجابة</label><button id="clear">مسح المحادثة</button></div>
+<div id="messages" class="messages"><div class="bubble bot">مرحباً، أنا ROY Core. اكتب سؤالك للبدء.</div></div>
+<form id="chatForm"><textarea id="prompt" rows="2" maxlength="6000" placeholder="اكتب رسالتك هنا..." required></textarea><button id="send" type="submit">إرسال ←</button></form>
+<div id="hint" class="hint">تأكد من تشغيل خادم ROY Core ووجود Ollama للحصول على إجابات مولّدة بالنموذج.</div>
+</section>
+</main>
+<script src="/web/app.js"></script>
+</body></html>
