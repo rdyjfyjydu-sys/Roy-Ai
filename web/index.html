@@ -1,19 +1,60 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ROY Core — Test Console</title><link rel="stylesheet" href="/web/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ROY Core — مساعد بحث وتحليل وبرمجة</title>
+  <meta name="description" content="ROY Core: مساعد عربي/إنجليزي للبحث والتحليل والبرمجة، مع بحث ويب ومصادر وذاكرة محادثات.">
+  <meta name="theme-color" content="#0F1F2E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
-<header><div class="logo">ROY <span>CORE</span></div><div class="status"><i></i> نواة البحث والمحادثة</div></header>
-<main>
-<section class="hero"><p class="eyebrow">ROY CORE v3</p><h1>مساعدك البحثي والتقني</h1><p>واجهة اختبار مستقلة متصلة بـ Backend API. سيتم تطويرها لاحقاً إلى موقع ROY AI الكامل.</p></section>
-<section class="panel">
-<div class="toolbar"><label class="toggle"><input id="searchMode" type="checkbox"> البحث في الويب قبل الإجابة</label><button id="clear">مسح المحادثة</button></div>
-<div id="messages" class="messages"><div class="bubble bot">مرحباً، أنا ROY Core. اكتب سؤالك للبدء.</div></div>
-<form id="chatForm"><textarea id="prompt" rows="2" maxlength="6000" placeholder="اكتب رسالتك هنا..." required></textarea><button id="send" type="submit">إرسال ←</button></form>
-<div id="hint" class="hint">تأكد من تشغيل خادم ROY Core ووجود Ollama للحصول على إجابات مولّدة بالنموذج.</div>
-</section>
-</main>
-<script src="/web/app.js"></script>
-</body></html>
+  <a class="skip" href="#prompt">انتقل إلى الكتابة</a>
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="سجل المحادثات">
+      <div class="sidebar-head">
+        <div class="logo">ROY <span>CORE</span></div>
+        <button id="closeSidebar" class="icon-btn only-mobile" aria-label="إغلاق السجل">&times;</button>
+      </div>
+      <button id="newChat" class="primary-btn">محادثة جديدة</button>
+      <nav id="history" class="history" aria-label="المحادثات السابقة"></nav>
+      <p id="historyNote" class="note" hidden></p>
+      <a class="side-link" href="/web/about.html">عن ROY Core والتواصل</a>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button id="openSidebar" class="icon-btn only-mobile" aria-label="فتح سجل المحادثات" aria-controls="sidebar">&#9776;</button>
+        <div class="topbar-title">
+          <h1>مساعد ROY Core</h1>
+          <p id="engineStatus" class="engine" role="status">جاري فحص المحرك...</p>
+        </div>
+        <a class="top-link" href="/web/about.html">About</a>
+      </header>
+
+      <main id="messages" class="messages" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <h2>اسأل، ابحث، حلّل، أو اكتب كوداً.</h2>
+          <p>فعّل البحث في الويب لتحصل على إجابة مدعومة بمصادر قابلة للفتح.</p>
+        </div>
+      </main>
+
+      <form id="chatForm" class="composer" autocomplete="off">
+        <label class="toggle">
+          <input id="searchMode" type="checkbox">
+          <span>البحث في الويب</span>
+        </label>
+        <div class="composer-row">
+          <textarea id="prompt" rows="1" maxlength="6000" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك" required></textarea>
+          <button id="send" type="submit" class="primary-btn">إرسال</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script src="/web/app.js" defer></script>
+</body>
+</html>
