@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>عن ROY Core — About</title>
+  <meta name="description" content="ROY Core مساعد ذكاء اصطناعي عربي/إنجليزي صانعه Roy. تعرّف على المشروع وتواصل عبر نموذج آمن.">
+  <meta name="theme-color" content="#0F1F2E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="page-head">
+      <div class="logo">ROY <span>CORE</span></div>
+      <a class="top-link" style="display:inline-block" href="/web/index.html">العودة للمحادثة</a>
+    </header>
+
+    <main>
+      <h1>عن ROY Core</h1>
+      <p>ROY Core مساعد عربي/إنجليزي للبحث والتحليل والبرمجة. يعتمد على بحث ويب يعرض مصادره، وعلى ذاكرة تحفظ سجل محادثاتك.</p>
+
+      <dl class="facts">
+        <div><dt>اسم المشروع</dt><dd>ROY Core</dd></div>
+        <div><dt>الصانع</dt><dd>Roy</dd></div>
+        <div><dt>اللغات</dt><dd>العربية · English</dd></div>
+      </dl>
+
+      <h2>كيف يعمل</h2>
+      <p>واجهة الموقع منفصلة عن محرك الاستدلال: الواجهة تتصل بـ API فقط، ويمكن تغيير النموذج اللغوي من إعدادات الخادم دون تعديل الواجهة. مفاتيح الاتصال تُقرأ من متغيرات البيئة على الخادم ولا تظهر في ملفات الواجهة أو المستودع.</p>
+
+      <p class="honest"><strong>للشفافية:</strong> ROY Core لا يملك نموذجاً مدرَّباً خاصاً به. المساعد يعمل فوق نموذج لغوي مستضاف عبر API من طرف ثالث، وما يضيفه المشروع هو الواجهة والبحث والذاكرة وقواعد الهوية.</p>
+
+      <h2>تواصل مع Roy</h2>
+      <p>أرسل رسالة عبر النموذج التالي. لا يتم نشر أي رقم هاتف أو بيانات شخصية، وتُحفظ رسالتك لدى الخادم فقط.</p>
+
+      <form id="contactForm" class="form" novalidate>
+        <div class="field">
+          <label for="name">الاسم</label>
+          <input id="name" name="name" type="text" maxlength="100" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="email">البريد الإلكتروني</label>
+          <input id="email" name="email" type="email" maxlength="200" autocomplete="email" required dir="ltr">
+        </div>
+        <div class="field">
+          <label for="message">الرسالة</label>
+          <textarea id="message" name="message" rows="5" minlength="5" maxlength="3000" required></textarea>
+        </div>
+        <div class="trap" aria-hidden="true">
+          <label for="website">اترك هذا الحقل فارغاً</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <button id="contactSend" class="primary-btn" type="submit">إرسال الرسالة</button>
+        <p id="contactMsg" class="form-msg" role="status"></p>
+      </form>
+    </main>
+  </div>
+  <script src="/web/about.js" defer></script>
+</body>
+</html>
